@@ -1299,7 +1299,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-11-29a';                                  // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2026-11-29b';                                  // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -2752,7 +2752,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
       h += '<div class="결과줄">' + 연락결과들.map(function (r) { return '<button data-연락결과="' + esc(r) + '" data-id="' + esc(x.id) + '"' + (x.단계 === r ? ' class="켬"' : '') + '>' + esc(r) + '</button>'; }).join('') + '</div>';
       if (연락결과들.indexOf(x.단계) >= 0) h += '<div class="때">' + esc(x.단계) + (x.단계때 ? ' · ' + 때글(x.단계때) : '') + (x.사유 ? ' · ' + esc(x.사유) : '') + '</div>';
     }
-    h += '<div style="display:flex;flex-wrap:wrap;flex-direction:row-reverse;gap:8px 28px;align-items:flex-start"><div style="flex:0 1 420px;min-width:280px">' + 청력도그림(x.청력도) + '</div><div style="flex:1 1 480px;min-width:280px"><table class="고객표">' + 칸.filter(function (r) { return r[1]; }).map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table></div></div>';
+    h += '<div style="display:flex;flex-wrap:wrap;flex-direction:row-reverse;gap:8px 28px;align-items:flex-start"><div style="flex:0 1 420px;min-width:280px">' + 청력도그림(x.청력도) + '</div><div style="flex:1 1 480px;min-width:280px"><table class="고객표">' + 칸.filter(function (r) { return r[1]; }).map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td' + (r[0] === '메모' ? ' style="white-space:pre-wrap"' : '') + '>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table></div></div>';
     h += 적합목록(x);
     h += 기록목록(x);
     if (!제외) h += '<div class="제외줄"><div class="한줄" style="padding-left:0;border:0;color:var(--보조)">앞으로 연락 안 할 분이면 이유를 하나 눌러 주세요. 명단에서 계속 빠져요(고객 정보는 남아요).</div><div class="결과줄">' + 제외이유들.map(function (r) { return '<button data-연락제외="' + esc(r) + '" data-id="' + esc(x.id) + '">' + esc(r) + '</button>'; }).join('') + '</div></div>';
