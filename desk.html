@@ -1299,7 +1299,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-12-03';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2026-12-04';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -2716,7 +2716,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     g += 선(c.RT, false, function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#fff" stroke="#b42318" stroke-width="2"/>'; });
     g += 선(c.LT, true, function (p) { return '<path d="M' + (p[0] - 5) + ' ' + (p[1] - 5) + ' L' + (p[0] + 5) + ' ' + (p[1] + 5) + ' M' + (p[0] + 5) + ' ' + (p[1] - 5) + ' L' + (p[0] - 5) + ' ' + (p[1] + 5) + '" stroke="#1d4ed8" stroke-width="2"/>'; });
     g += '</svg>';
-    return '<div class="청력도"><h3 style="margin:16px 0 4px;font-size:17px">청력도 <span style="font-size:15px;font-weight:400;color:var(--보조);margin-left:6px">○ 오른쪽(실선) · × 왼쪽(점선)</span></h3><div class="한줄" style="padding-left:0;border:0;color:var(--보조)">· 아래로 갈수록 작은 소리를 못 들으세요</div><div style="font-size:12px;color:var(--보조)">· 엑셀 ' + esc(c.기준 || '') + ' 기준</div>' + g + '</div>';
+    return '<div class="청력도"><h3 style="margin:16px 0 4px;font-size:17px">청력도 <span style="font-size:15px;font-weight:400;color:var(--보조);margin-left:6px">○ 오른쪽(실선) · × 왼쪽(점선)</span></h3><div class="한줄" style="padding-left:0;border:0;color:var(--보조)">· 아래로 갈수록 작은 소리를 못 들으세요</div><div style="font-size:12px;color:var(--보조)">· ' + esc(c.원천 === '노아' ? '노아 검사' : '엑셀') + ' ' + esc(c.기준 || '') + ' 기준</div>' + g + '</div>';
   }
   function 기록목록(x) {
     var 줄 = x.기록 || []; if (!줄.length) return '';
