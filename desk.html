@@ -512,6 +512,7 @@ nav.탭 button.켬 { color: var(--강조); }
 nav.탭 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .대화 { display: flex; flex-direction: column; gap: 10px; }
 .말 { max-width: 86%; padding: 12px 14px; border-radius: 16px; white-space: pre-wrap; word-break: break-word; }
+.못감 { color: #b3261e; font-weight: 600; }
 .말.나 { align-self: flex-end; background: var(--강조연); border-bottom-right-radius: 4px; }
 .말.우리 { align-self: flex-start; background: var(--카드); border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .말.남 { align-self: flex-start; background: #F3F1EC; border-bottom-left-radius: 4px; }   /* 대표 화면에서 다른 사람이 보낸 것 */
@@ -1299,7 +1300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-12-04';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2026-12-10a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -1383,8 +1384,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     짐.k = 열쇠;
     if (자료 && 짐.종류 !== '기록') 자료.판 = '';               // 무엇이 바뀌었을 수 있다 — 다음 받기는 통째로(C)
     if (!열쇠) return Promise.reject(new Error('열쇠가 이 기기에 없어요 — 받으신 링크로 다시 열어 주세요'));
-    return fetch(설정.뒷단, { method: 'POST', body: JSON.stringify(짐), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
-      .then(function (r) { return r.json().catch(function () { throw new Error('뒷단이 답을 안 줬어요(' + r.status + ')'); }); })
+    //   그 사이 사진 미리보기가 대화에 떠 있어 보낸 것처럼 보였다(서버에는 안 감 · 실패 기록도 없음). 제한을 넘기면 실패로 끝낸다(사진·파일 60초 · 그 밖 25초)
+    var 제한 = 짐.파일 ? 60000 : 25000, 타이머 = null, 끊개 = (typeof AbortController === 'function') ? new AbortController() : null;
+    var 요청 = fetch(설정.뒷단, { method: 'POST', body: JSON.stringify(짐), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: 끊개 ? 끊개.signal : undefined });
+    var 시간초과 = new Promise(function (ok, rej) { 타이머 = setTimeout(function () { rej(new Error('인터넷이 느려서 ' + Math.round(제한 / 1000) + '초 안에 못 보냈어요')); try { if (끊개) 끊개.abort(); } catch (e) {} }, 제한); });
+    return Promise.race([요청, 시간초과])
+      .then(function (r) { clearTimeout(타이머); return r.json().catch(function () { throw new Error('뒷단이 답을 안 줬어요(' + r.status + ')'); }); }, function (e) { clearTimeout(타이머); throw e; })
       .then(function (j) { if (!j || !j.됨) throw new Error(j && j.왜 ? j.왜 : '뒷단이 못 했다고 해요'); return j; });
   }
   //   보기 중이면 이미 그쪽 말이 떴으니 덧대지 않는다. 그리고 뒷단에 한 줄 남겨(기록) 나중에 왜 그랬는지 찾을 수 있게 한다.
@@ -2195,7 +2200,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
         else if (x.종류 === '사진' && x.id && 설정 && 설정.뒷단.indexOf('script.google') < 0) 몸 = '<img class="썸" loading="lazy" src="' + 뒷단주소('p=file&id=' + encodeURIComponent(x.id)) + '" alt="보낸 사진">';
         if ((x.종류 === '사진' || x.종류 === '파일') && (x.글 || '').indexOf('[영수증') === 0) 몸 = '<div><span class="칩">영수증</span> ' + esc((x.글 || '').replace('[영수증]', '').trim()) + '</div>' + 몸;
         var 이름줄 = x.누가 === '남' ? '<div class="이름">' + esc(x.이름) + '</div>' : '';
-        return '<div class="말 ' + x.누가 + '">' + 이름줄 + 몸 + '<div class="때">' + 번칩(순) + 때글(x.시각) + (x.누가 === '나' ? ' · ' + (x.상태 === '보내는중' ? '보내는 중' : (x === 마지막내것 && 읽음글 ? '<span class="읽음">' + 읽음글 + '</span>' : '받았어요')) : '') + '</div></div>';
+        return '<div class="말 ' + x.누가 + '">' + 이름줄 + 몸 + '<div class="때">' + 번칩(순) + 때글(x.시각) + (x.누가 === '나' ? ' · ' + (x.상태 === '보내는중' ? '보내는 중' : x.상태 === '못감' ? '<span class="못감">못 갔어요</span> <button type="button" class="단추 테" data-다시보내기="' + x.임시 + '">다시 보내기</button>' : (x === 마지막내것 && 읽음글 ? '<span class="읽음">' + 읽음글 + '</span>' : '받았어요')) : '') + '</div></div>';
       }
       if (x.누가 === '우리' && !x.제목 && x.종류) return '<div class="말 우리" data-id="' + esc(x.id || '') + '"><div class="이름">' + esc(비서이름()) + '</div>' + esc(x.글 || '') + '<div class="때">' + 번칩(순) + 때글(x.시각) + '</div></div>';
       var 파일 = (x.파일 || []).map(function (f) { if (f.사진id && 설정 && 설정.뒷단.indexOf('script.google') < 0) { var u = 뒷단주소('p=file&id=' + encodeURIComponent(f.사진id)); return '<a href="' + u + '" target="_blank" rel="noopener" style="display:block"><img loading="lazy" src="' + u + '" alt="' + esc(f.이름) + '" style="display:block;width:100%;max-width:420px;height:auto;border-radius:10px;margin-top:8px"></a><div class="때">누르면 크게 보여요</div>'; } if (f.파일id && 설정 && 설정.뒷단.indexOf('script.google') < 0) return '<a class="단추" style="display:inline-block;margin-top:8px" href="' + 뒷단주소('p=file&id=' + encodeURIComponent(f.파일id)) + '" target="_blank" rel="noopener">' + esc(f.이름) + ' 열기</a>'; return '<div>파일 · ' + esc(f.이름) + '</div>'; }).join('');
@@ -4454,17 +4459,44 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
       // 소켓으로 갔다 — 방이 「새글」 메아리를 주면 그때 임시 줄이 지워진다. 5초 안에 안 오면 HTTP 로 다시
       return new Promise(function (ok) { setTimeout(function () { var 남 = JSON.parse(저장.get('보낸것') || '[]').some(function (x) { return x.임시 === 화면항목.임시 && x.상태 === '보내는중'; }); if (남) { 보내기짐(짐).then(function () { 받아오기(); }).catch(function () {}); } ok(); }, 5000); });
     }
+    return 짐보내고처리(짐, 화면항목);
+  }
+  var 진행중 = {}, 보낸짐 = {};
+  function 짐보내고처리(짐, 화면항목) {
+    진행중[화면항목.임시] = true; if (짐.파일) 보낸짐[화면항목.임시] = 짐;
     return 보내기짐(짐).then(function (j) {
       if (!j || !j.됨) throw new Error(j && j.왜 || '');
+      delete 진행중[화면항목.임시]; delete 보낸짐[화면항목.임시];
       화면항목.상태 = '받음'; 화면항목.시각 = j.시각 || 화면항목.시각;
       var 목 = JSON.parse(저장.get('보낸것') || '[]'); 목 = 목.map(function (x) { return x.임시 === 화면항목.임시 ? 화면항목 : x; }); 저장.set('보낸것', JSON.stringify(목));
       if (!화면항목.조용히) 토스트('받았어요. 확인하고 답 드릴게요.');
       그리기(); setTimeout(받아오기, 1500); return true;
     }).catch(function (e) {
-      var 목 = JSON.parse(저장.get('보낸것') || '[]'); 목 = 목.filter(function (x) { return x.임시 !== 화면항목.임시; }); 저장.set('보낸것', JSON.stringify(목));
+      delete 진행중[화면항목.임시];
+      var 목 = JSON.parse(저장.get('보낸것') || '[]');
+      if (짐.파일) { 화면항목.상태 = '못감'; 목 = 목.map(function (x) { return x.임시 === 화면항목.임시 ? 화면항목 : x; }); }
+      else 목 = 목.filter(function (x) { return x.임시 !== 화면항목.임시; });
+      저장.set('보낸것', JSON.stringify(목));
       그리기(); 못했어요(e, '대화 보내기'); return false;
     });
   }
+  // 보내던 중에 앱이 닫혀 끝나지 않은 사진·음성·파일 — 다음에 열 때 「못 갔어요」로 바꾸고 서버에 한 줄 남긴다(종전엔 영영 「보내는 중」으로 떠 있었다)
+  function 멈춘것쓸기() {
+    var 목 = JSON.parse(저장.get('보낸것') || '[]'), 바뀜 = 0;
+    목.forEach(function (x) { if (x.상태 === '보내는중' && x.종류 !== '글' && !진행중[x.임시] && Date.now() - x.임시 > 15000) { x.상태 = '못감'; 바뀜++; } });
+    if (!바뀜) return;
+    저장.set('보낸것', JSON.stringify(목));
+    try { if (열쇠 && !보기) 보내기짐({ 종류: '기록', 무엇: '못함', 상세: '보내던 사진·파일 ' + 바뀜 + '건이 앱이 닫혀 끝나지 않음 · 서버에 안 감' }).catch(function () {}); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-다시보내기]'); if (!b) return;
+    var id = Number(b.getAttribute('data-다시보내기')), 짐 = 보낸짐[id];
+    var 목 = JSON.parse(저장.get('보낸것') || '[]'), 항 = 목.filter(function (x) { return x.임시 === id; })[0];
+    if (!항) return;
+    if (!짐) { 저장.set('보낸것', JSON.stringify(목.filter(function (x) { return x.임시 !== id; }))); 그리기(); 토스트('앱을 닫았다 열어서 그 사진은 남아 있지 않아요. 사진을 다시 골라 올려 주세요.'); return; }
+    항.상태 = '보내는중'; 저장.set('보낸것', JSON.stringify(목)); 그리기();
+    짐보내고처리(짐, 항);
+  });
   function 글보내기() {
     var 글 = $('글').value.trim(); if (!글) return; $('글').value = ''; $('글').style.height = 'auto';
     보내기({ 종류: '글', 글: 글 }, { 누가: '나', 종류: '글', 글: 글, 시각: 지금iso(), 임시: Date.now() });
@@ -4682,6 +4714,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     if (보기 && !열람고정) { 보기전 = { 자료: 자료, 방: 방, 탭: 탭 }; 방 = ''; 자료 = null; }   // ?보기=원장님 — 내 자료는 되돌아올 때 쓰려고 들고 있는다
     그리기();
     if (!열쇠) { $('본문').innerHTML = '<div class="카드"><div class="제목">대표님께 받은 링크로 열어 주세요.</div><div class="한줄" style="color:var(--보조)">링크에 열쇠가 들어 있어요. 한 번 열면 이 폰에 남아요.</div></div>'; return; }
+    멈춘것쓸기();
     받아오기().then(알림항목열기).catch(알림항목열기);   // 자료가 온 뒤라야 그 줄을 찾을 수 있다
     try { 보내기짐({ 종류: '기록', 무엇: '열림', 상세: '판 ' + 판 + (location.search.indexOf('%EC%95%8C%EB%A6%BC') >= 0 || location.search.indexOf('알림') >= 0 ? ' · 알림으로 열림' : ' · 손으로 열림') + ' · sw ' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? '있음' : '없음') + ' · ' + (navigator.userAgent || '').slice(0, 80) }).catch(function () {}); } catch (e) {}
     setInterval(function () { if (!document.hidden) 받아오기(); }, 30000);
