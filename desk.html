@@ -1300,7 +1300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-12-10a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2026-12-13a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -2927,7 +2927,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
       if (원장것.length || 구성원있나()) { var 원차 = 하실것차례(원장것); h += '<section class="카드" data-구역="원장님"><h2>' + esc(말('구성원할일')) + ' ' + 원장것.length + '</h2>' + (원장것.length ? 줄들(원차.위.concat(원차.아래), '원장님') : '<div class="빈">없어요.</div>') + '</section>'; }
     } else {
       var 하차 = 하실것차례(열림, true), 하전부 = 하차.위.concat(하차.아래);   // 원장님 홈 「오늘 우선 할 일」과 같은 차례(같은 함수)
-      h += '<section class="카드" data-구역="하실것"><h2>하실 것 ' + 열림.length + '</h2>' + (열림.length ? 줄들(하전부, '하실것') : '<div class="빈">다 하셨어요.</div>') + '</section>';
+      h += '<section class="카드" data-구역="하실것"><h2>하실 것 ' + 하전부.length + '</h2>' + (하전부.length ? 줄들(하전부, '하실것') : '<div class="빈">다 하셨어요.</div>') + '</section>';
     }
     var 접 = [['나중에', '나중에', 나중], ['끝낸것', '끝낸 것', 끝]].filter(function (a) { return a[2].length; });
     if (접.length) h += '<div class="접힌줄">' + 접.map(function (a) { return '<button data-접힌="' + a[0] + '" class="' + (접힌열림[a[0]] ? '켬' : '') + '">' + esc(a[1]) + ' ' + a[2].length + (접힌열림[a[0]] ? ' ▲' : ' ▾') + '</button>'; }).join('') + '</div>';
