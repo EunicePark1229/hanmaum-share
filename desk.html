@@ -1300,7 +1300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-12-13a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2026-12-26a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -4572,6 +4572,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     };
     fr.readAsDataURL(f);
   }
+  // 「공유 → 한마음」으로 들어온 것(desk-sw.js 가 'desk-share' 에 둠) — 글은 입력칸에 올려 두고, 사진은 물어본 뒤 보낸다. 꺼낸 것은 지운다.
+  if (/[?&]shared=1/.test(location.search) && window.caches) setTimeout(function () {
+    history.replaceState(history.state, '', location.pathname + '?tab=chat');
+    caches.open('desk-share').then(function (c) {
+      return c.match('./_share_text').then(function (r) { return r ? r.text() : ''; }).then(function (글) {
+        var 칸 = document.getElementById('글');
+        if (글 && 칸) { 칸.value = 글; 칸.dispatchEvent(new Event('input', { bubbles: true })); }
+        return c.delete('./_share_text');
+      }).then(function () { return c.match('./_share_photo'); }).then(function (r) {
+        if (!r) return;
+        return r.blob().then(function (b) { return c.delete('./_share_photo').then(function () { if (window.confirm('공유한 사진을 보낼까요?')) 파일보내기(b); }); });
+      });
+    }).catch(function () {});
+  }, 800);
   document.addEventListener('paste', function (e) {
     var items = (e.clipboardData && e.clipboardData.items) || [];
     for (var i = 0; i < items.length; i++) {
