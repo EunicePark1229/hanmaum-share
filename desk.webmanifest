@@ -7,6 +7,12 @@
   "background_color": "#B7DFFF",
   "theme_color": "#1F6F5F",
   "lang": "ko",
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "title", "text": "text", "url": "url", "files": [ { "name": "photo", "accept": ["image/*"] } ] }
+  },
   "icons": [
     {
       "src": "desk-192.png",
