@@ -1,6 +1,6 @@
 /* 한마음 데스크 — 서비스 워커 (2026-09-18 · 1단계: 껍데기만 캐시 · 2단계: 웹 푸시)
    껍데기(desk.html · 글씨체 · 아이콘)는 캐시해서 전파가 약해도 열리게 하고, 자료(뒷단·desk-org.json)는 늘 새로 받는다. */
-var 이름 = 'desk-v108';   // desk.html 을 고쳐 올릴 때마다 숫자를 올린다 — 안 올리면 폰은 옛 화면을 계속 연다(09-18)
+var 이름 = 'desk-v109';   // desk.html 을 고쳐 올릴 때마다 숫자를 올린다 — 안 올리면 폰은 옛 화면을 계속 연다(09-18)
 var 껍데기 = ['./desk.html', './desk.webmanifest', './desk-192.png', './boss-192.png', './paperlogy-4.woff2', './paperlogy-7.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(이름).then(function (c) { return c.addAll(껍데기); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== 이름; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
@@ -18,6 +18,21 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   e.respondWith(caches.match(e.request).then(function (r) { return r || fetch(e.request).then(function (res) { var 사본 = res.clone(); caches.open(이름).then(function (c) { c.put(e.request, 사본); }); return res; }); }));
+});
+/* 공유로 받기(2026-12-26 원장님 「공유 목록에 한마음 앱」) — 캡처·링크 화면의 「공유 → 한마음」(manifest share_target · 홈 화면에 설치한 앱만 목록에 뜸).
+   POST ./share 만 가로채 그림 한 장은 캐시 'desk-share' 의 ./_share_photo, 글·링크는 ./_share_text 에 두고 대화 탭으로 연다. 보내는 것은 화면에서 확인한 뒤. */
+self.addEventListener('fetch', function (e) {
+  if (e.request.method !== 'POST' || !/\/share$/.test(new URL(e.request.url).pathname)) return;
+  e.respondWith((async function () {
+    try {
+      var f = await e.request.formData(); var 그림 = f.getAll('photo').find(function (x) { return x && x.size; });
+      var 글 = ['title', 'text', 'url'].map(function (k) { var v = f.get(k); return typeof v === 'string' ? v.trim() : ''; }).filter(Boolean).join('\n').slice(0, 5000);
+      var c = await caches.open('desk-share');
+      if (그림) await c.put('./_share_photo', new Response(그림, { headers: { 'content-type': 그림.type || 'image/jpeg' } }));
+      if (글) await c.put('./_share_text', new Response(글));
+    } catch (x) {}
+    return Response.redirect(new URL('./desk.html?tab=chat&shared=1', self.registration.scope).href, 303);
+  })());
 });
 /* 2단계 — 웹 푸시. 구독은 desk.html 이 뒷단에 보내고, 노트북(데스크.py)이 VAPID 로 보낸다. */
 // 뒷단에 한 줄 남기기 — 푸시 짐에 든 열쇠(k)·뒷단 주소로. 진단용이라 실패해도 조용히 넘어간다
