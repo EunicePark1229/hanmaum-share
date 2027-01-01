@@ -1300,7 +1300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2026-12-26a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2027-01-01a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -1365,6 +1365,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
       영수증떼기(j);
       공지새자료 = true;
       if (보기) { 자료 = j; 테마입히기(설정); 그리기(); return; }
+      if (방 && j.방들 && !j.방들.some(function (m) { return m.id === 방; })) { 방 = ''; 저장.set('데스크방', ''); 소켓닫기(); }
       자료 = j; 저장.set('자료', JSON.stringify(j)); if (j.누구) { 누구 = j.누구; 저장.set('데스크누구', j.누구); } if (j.역할) { 저장.set('데스크역할', j.역할); 아이콘맞추기(); if (설정) 테마입히기(설정); }
       if (!스타일고른것 && 설정 && j.순서 && j.순서.스타일) 테마입히기(설정);   // 다른 기기에서 고른 스타일이 따라온다
       if (탭 === '초안' && 초안틀.찾는중()) { 초안틀.목록칸새로(); return; }
