@@ -1300,7 +1300,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
 <script>
 (function () {
   'use strict';
-  var 판 = '2027-01-01a';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
+  var 판 = '2027-01-01b';                                 // 화면을 고쳐 올릴 때 바꾼다 — 폰이 어느 판을 열었는지 뒷단 기록에 남는다
   var 설정 = null, 자료 = null, 열쇠 = '', 탭 = '홈', 갈래 = '';
   var 첫불러옴실패 = false;
   var 열람고정 = false;
@@ -4054,6 +4054,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     else if (Notification.permission === 'denied') { 칸.innerHTML = '<span>이 기기의 알림이 꺼져 있어요. 폰이면 설정 → 앱 → 알림에서, 컴퓨터면 주소창 자물쇠 → 알림에서 켜고 다시 눌러 주세요.</span>'; }
     else { var b = $('푸시켜기'); if (b) { b.disabled = false; b.textContent = '폰 알림 켜기'; } }
   }
+  function 알림열쇠두기() {
+    try {
+      if (!window.caches || !설정 || !설정.뒷단 || !열쇠) return;
+      caches.open('desk-self').then(function (c) { return c.put('./_self', new Response(JSON.stringify({ k: 열쇠, 뒷단: 설정.뒷단 }), { headers: { 'content-type': 'application/json' } })); }).catch(function () {});
+    } catch (e) {}
+  }
   function 푸시단추(글, 잠금) { var b = $('푸시켜기'); if (b) { b.disabled = !!잠금; b.textContent = 글; } }
   function urlB64ToU8(b) { var p = '='.repeat((4 - b.length % 4) % 4); var s = (b + p).replace(/-/g, '+').replace(/_/g, '/'); var r = atob(s); var u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
   function 푸시저절로() {
@@ -4730,6 +4736,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = 공지팝�
     그리기();
     if (!열쇠) { $('본문').innerHTML = '<div class="카드"><div class="제목">대표님께 받은 링크로 열어 주세요.</div><div class="한줄" style="color:var(--보조)">링크에 열쇠가 들어 있어요. 한 번 열면 이 폰에 남아요.</div></div>'; return; }
     멈춘것쓸기();
+    알림열쇠두기();
     받아오기().then(알림항목열기).catch(알림항목열기);   // 자료가 온 뒤라야 그 줄을 찾을 수 있다
     try { 보내기짐({ 종류: '기록', 무엇: '열림', 상세: '판 ' + 판 + (location.search.indexOf('%EC%95%8C%EB%A6%BC') >= 0 || location.search.indexOf('알림') >= 0 ? ' · 알림으로 열림' : ' · 손으로 열림') + ' · sw ' + ((navigator.serviceWorker && navigator.serviceWorker.controller) ? '있음' : '없음') + ' · ' + (navigator.userAgent || '').slice(0, 80) }).catch(function () {}); } catch (e) {}
     setInterval(function () { if (!document.hidden) 받아오기(); }, 30000);
