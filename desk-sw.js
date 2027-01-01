@@ -1,9 +1,10 @@
 /* 한마음 데스크 — 서비스 워커 (2026-09-18 · 1단계: 껍데기만 캐시 · 2단계: 웹 푸시)
    껍데기(desk.html · 글씨체 · 아이콘)는 캐시해서 전파가 약해도 열리게 하고, 자료(뒷단·desk-org.json)는 늘 새로 받는다. */
-var 이름 = 'desk-v109';   // desk.html 을 고쳐 올릴 때마다 숫자를 올린다 — 안 올리면 폰은 옛 화면을 계속 연다(09-18)
+var 이름 = 'desk-v110';   // desk.html 을 고쳐 올릴 때마다 숫자를 올린다 — 안 올리면 폰은 옛 화면을 계속 연다(09-18)
+var 내것 = 'desk-self';   // 이 기기 주인의 자기 열쇠·뒷단 주소(desk.html 이 열릴 때마다 ./_self 에 둔다) — 판이 바뀌어도 안 지운다
 var 껍데기 = ['./desk.html', './desk.webmanifest', './desk-192.png', './boss-192.png', './paperlogy-4.woff2', './paperlogy-7.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(이름).then(function (c) { return c.addAll(껍데기); }).then(function () { return self.skipWaiting(); })); });
-self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== 이름; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== 이름 && k !== 내것; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;           // 다른 origin(앱스 스크립트)은 안 건드린다
@@ -35,17 +36,20 @@ self.addEventListener('fetch', function (e) {
   })());
 });
 /* 2단계 — 웹 푸시. 구독은 desk.html 이 뒷단에 보내고, 노트북(데스크.py)이 VAPID 로 보낸다. */
-// 뒷단에 한 줄 남기기 — 푸시 짐에 든 열쇠(k)·뒷단 주소로. 진단용이라 실패해도 조용히 넘어간다
-function 기록(d, 무엇, 상세) {
-  if (!d || !d.뒷단 || !d.k) return Promise.resolve();
-  return fetch(d.뒷단, { method: 'POST', body: JSON.stringify({ k: d.k, 종류: '기록', 무엇: 무엇, 상세: 상세 || '' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }).catch(function () {});
+// 뒷단에 한 줄 남기기 — 이 기기 주인의 자기 열쇠로(desk.html 이 캐시 'desk-self' 에 둔 것). 진단용이라 실패해도 조용히 넘어간다
+// ⛔ 2027-01-01 — 종전엔 푸시 짐에 관리자 열쇠가 실려 와 원장님·구성원 기기에 남았다. 푸시 짐에는 열쇠를 싣지 않고, 실려 와도 쓰지 않는다
+function 기록(무엇, 상세) {
+  return caches.open(내것).then(function (c) { return c.match('./_self'); }).then(function (r) { return r ? r.json() : null; }).then(function (내) {
+    if (!내 || !내.k || !내.뒷단) return;
+    return fetch(내.뒷단, { method: 'POST', body: JSON.stringify({ k: 내.k, 종류: '기록', 무엇: 무엇, 상세: 상세 || '' }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+  }).catch(function () {});
 }
 self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { 제목: '한마음 데스크', 글: e.data ? e.data.text() : '' }; }
-  var 자료 = { 탭: d.탭 || '홈', k: d.k || '', 뒷단: d.뒷단 || '' };
+  var 자료 = { 탭: d.탭 || '홈' };
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.제목 || '한마음 데스크', { body: d.글 || '새로 온 것이 있어요.', icon: './desk-192.png', badge: './desk-192.png', tag: 'desk', renotify: true, data: 자료 }),
-    기록(자료, '푸시받음', (d.제목 || '') + ' · sw ' + 이름)
+    기록('푸시받음', (d.제목 || '') + ' · sw ' + 이름)
   ]));
 });
 self.addEventListener('notificationclick', function (e) {
@@ -57,7 +61,7 @@ self.addEventListener('notificationclick', function (e) {
   var 항목 = d.항목 || '';
   var 주소 = new URL('./desk.html?열림=알림&탭=' + encodeURIComponent(d.탭 || '홈') +
                    (항목 ? '&항목=' + encodeURIComponent(항목) : ''), self.registration.scope).href;   // 앱이 「알림으로 열렸다」를 기록에 남기게 — 손으로 연 것과 구별(09-18 15:0x)
-  var 열기 = function (왜) { return self.clients.openWindow(주소).then(function (w) { return 기록(d, '알림눌림', '새로 엶(' + 왜 + ') → ' + (w ? 'ok' : 'null')); }, function (err) { return 기록(d, '알림눌림', '새로 열기 실패(' + 왜 + '): ' + String(err && err.message || err).slice(0, 80)); }); };
+  var 열기 = function (왜) { return self.clients.openWindow(주소).then(function (w) { return 기록('알림눌림', '새로 엶(' + 왜 + ') → ' + (w ? 'ok' : 'null')); }, function (err) { return 기록('알림눌림', '새로 열기 실패(' + 왜 + '): ' + String(err && err.message || err).slice(0, 80)); }); };
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
     var 데스크 = cs.filter(function (c) { return (c.url || '').indexOf('desk.html') >= 0; });
     var 보이는 = 데스크.filter(function (c) { return c.visibilityState === 'visible'; });
@@ -66,7 +70,7 @@ self.addEventListener('notificationclick', function (e) {
     // 창이 이미 떠 있으면 앞으로 가져오는 것만으로는 보던 화면 그대로다 — 어디로 갈지 알려 준다.
     if (보이는.length && 'focus' in 보이는[0]) return 보이는[0].focus().then(function (c) {
       try { (c || 보이는[0]).postMessage({ 종류: '알림열기', 탭: d.탭 || '홈', 항목: 항목 }); } catch (e) {}
-      return 기록(d, '알림눌림', '보이는 창 앞으로 → ' + (항목 || d.탭 || '홈'));
+      return 기록('알림눌림', '보이는 창 앞으로 → ' + (항목 || d.탭 || '홈'));
     }, function (err) { return 열기('앞으로 실패: ' + String(err && err.message || err).slice(0, 60)); });
     return 열기(데스크.length ? '창은 있으나 숨어 있음 ' + 데스크.length : '창 없음 · 같은 사이트 창 ' + cs.length);
   }).catch(function (err) { return 열기('matchAll 실패: ' + String(err && err.message || err).slice(0, 60)); }));
